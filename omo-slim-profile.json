@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
-  "preset": "opencode",
+  "preset": "alibaba",
   "presets": {
     "opencode": {
       "orchestrator": {
@@ -63,10 +63,65 @@
         "variant": "high",
         "skills": []
       }
+    },
+    "alibaba": {
+      "orchestrator": {
+        "model": [
+          "alibaba-token-plan-cn/qwen3.8-max",
+          "alibaba-token-plan-cn/deepseek-v4-pro-0813"
+        ],
+        "skills": [
+          "*"
+        ]
+      },
+      "oracle": {
+        "model": [
+          "alibaba-token-plan-cn/deepseek-v4-pro-0813",
+          "alibaba-token-plan-cn/qwen3.8-max"
+        ],
+        "skills": [
+          "simplify"
+        ]
+      },
+      "explorer": {
+        "model": [
+          "alibaba-token-plan-cn/qwen3.8-flash",
+          "alibaba-token-plan-cn/deepseek-v4.1-flash"
+        ],
+        "skills": []
+      },
+      "fixer": {
+        "model": [
+          "alibaba-token-plan-cn/kimi-k2.7-code",
+          "alibaba-token-plan-cn/deepseek-v4.1-flash"
+        ],
+        "skills": []
+      },
+      "observer": {
+        "model": [
+          "alibaba-token-plan-cn/qwen3.8-flash",
+          "alibaba-token-plan-cn/kimi-k2.6"
+        ],
+        "skills": []
+      },
+      "designer": {
+        "model": [
+          "alibaba-token-plan-cn/qwen3.8-max",
+          "alibaba-token-plan-cn/kimi-k2.7-code"
+        ],
+        "skills": []
+      },
+      "council": {
+        "model": [
+          "alibaba-token-plan-cn/qwen3.8-max",
+          "alibaba-token-plan-cn/deepseek-v4-pro-0813"
+        ],
+        "skills": []
+      }
     }
   },
   "council": {
-    "default_preset": "default",
+    "default_preset": "alibaba",
     "presets": {
       "default": {
         "alpha": {
@@ -80,6 +135,17 @@
         "gamma": {
           "model": "opencode/qwen3.8-max",
           "variant": "high"
+        }
+      },
+      "alibaba": {
+        "alpha": {
+          "model": "alibaba-token-plan-cn/qwen3.8-max"
+        },
+        "beta": {
+          "model": "alibaba-token-plan-cn/glm-5.3"
+        },
+        "gamma": {
+          "model": "alibaba-token-plan-cn/deepseek-v4-pro-0813"
         }
       }
     }
