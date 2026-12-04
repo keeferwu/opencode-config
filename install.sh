@@ -749,17 +749,57 @@ function install_plannotator()
     plannotator install-runtime agent-terminal \
         || echo "agent-terminal 运行时安装失败, annotate 模式将没有内置终端"
 
-    # 最后一步: 幂等写入 OpenCode 插件配置
+    # 1) OpenCode 插件配置: all-agents 模式, 仅 plan 作为 planning agent
     jq --arg pkg "@plannotator/opencode" \
        --arg latest "@plannotator/opencode@latest" \
-       --argjson opts '{"workflow":"plan-agent","planningAgents":["plan","orchestrator"]}' '
-        .plugin = (((.plugin // []) | map(select(
+       --argjson opts '{"workflow":"all-agents","planningAgents":["plan"]}' '
+        .plugin = (((if (.plugin | type) == "array" then .plugin elif (.plugin | type) == "string" then [.plugin] else [] end) | map(select(
             if type == "array" then (.[0] // "" | startswith($pkg) | not)
             elif type == "string" then (startswith($pkg) | not)
             else true end
         ))) + [[$latest, $opts]])
     ' "$CONFIG_FILE" > "${CONFIG_FILE}.tmp" && mv "${CONFIG_FILE}.tmp" "$CONFIG_FILE" \
         && echo "Configured plannotator plugin in $CONFIG_FILE"
+
+    # 2) Plannotator 全局配置: 批准后不切换 agent, 并直接执行计划
+    local plan_config="$HOME/.plannotator/config.json"
+    local approved approved_with_notes
+    approved='Plan approved!{{doneMsg}}
+
+Execute the approved plan now. Keep the approved scope. Implement small, well-scoped changes directly; delegate independent lanes to available subagents when appropriate, then reconcile and verify their work. Do not submit another plan unless the user asks or the scope changes materially.'
+    approved_with_notes='Plan approved with notes!{{doneMsg}}
+
+## Implementation Notes
+
+{{feedback}}
+
+Execute the approved plan now, incorporating these notes. Keep the approved scope. Implement small, well-scoped changes directly; delegate independent lanes to available subagents when appropriate, then reconcile and verify their work. Do not submit another plan unless the user asks or the scope changes materially.'
+
+    mkdir -p "$(dirname "$plan_config")"
+    if [ ! -s "$plan_config" ]; then
+        printf '{}\n' > "$plan_config"
+    elif ! jq -e . "$plan_config" >/dev/null 2>&1; then
+        local backup="${plan_config}.bak.$(date +%Y%m%d%H%M%S)"
+        echo "警告: $plan_config 不是有效 JSON, 已备份到 $backup" >&2
+        mv "$plan_config" "$backup"
+        printf '{}\n' > "$plan_config"
+    fi
+
+    if jq --arg approved "$approved" \
+          --arg approvedWithNotes "$approved_with_notes" '
+            .agentTool = true
+            | .agentSwitch = "disabled"
+            | .prompts.plan.approved = $approved
+            | .prompts.plan.approvedWithNotes = $approvedWithNotes
+          ' "$plan_config" > "${plan_config}.tmp"; then
+        chmod 600 "${plan_config}.tmp" 2>/dev/null || true
+        mv "${plan_config}.tmp" "$plan_config"
+        echo "Configured plannotator settings in $plan_config"
+    else
+        rm -f "${plan_config}.tmp"
+        echo "配置 plannotator 失败: 无法写入 $plan_config" >&2
+        return 1
+    fi
 }
 
 function install_browser_skill()
